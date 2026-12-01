@@ -71,6 +71,19 @@
       #arcadeencasa-expert-widget iframe { border-radius:18px 18px 5px 18px; }
       #arcadeencasa-expert-widget .aec-comic-tail { right:22px; bottom:-17px; transform:rotate(42deg) skewX(-20deg); }
     }
+
+    /* AEC mobile launcher: show the complete mascot above legacy WordPress overrides. */
+    @media (max-width:680px) {
+      html body #arcadeencasa-expert-widget { left:auto !important; right:12px !important; bottom:calc(12px + env(safe-area-inset-bottom, 0px)) !important; width:192px !important; height:110px !important; max-width:calc(100vw - 24px) !important; }
+      html body #arcadeencasa-expert-widget .aec-launcher { display:flex !important; width:192px !important; height:110px !important; min-width:0 !important; min-height:0 !important; padding:0 !important; border:0 !important; border-radius:0 !important; overflow:visible !important; }
+      html body #arcadeencasa-expert-widget .aec-mascot-crop { left:auto !important; right:0 !important; top:auto !important; bottom:0 !important; width:80px !important; height:100px !important; border-radius:0 !important; overflow:visible !important; }
+      html body #arcadeencasa-expert-widget .aec-mascot-crop img { width:80px !important; height:100px !important; max-width:none !important; object-fit:contain !important; object-position:center bottom !important; }
+      html body #arcadeencasa-expert-widget .aec-launcher-copy { display:block !important; left:0 !important; top:34px !important; width:108px !important; padding:9px 7px !important; }
+      html body #arcadeencasa-expert-widget .aec-launcher-copy strong { font-size:10px !important; white-space:nowrap; }
+      html body #arcadeencasa-expert-widget .aec-launcher-copy::after { left:auto; right:-12px; bottom:7px; border-left:0; border-right:3px solid #17100d; transform:skewX(-35deg) rotate(-20deg); }
+      html body #arcadeencasa-expert-widget .aec-ping { left:auto !important; right:0 !important; top:0 !important; width:23px; height:23px; font-size:14px; }
+      html body #arcadeencasa-expert-widget .aec-frame-wrap { position:fixed !important; left:12px !important; right:12px !important; bottom:calc(132px + env(safe-area-inset-bottom, 0px)) !important; width:auto !important; max-width:none !important; height:calc(100dvh - 156px - env(safe-area-inset-bottom, 0px)) !important; max-height:710px; }
+    }
     @media (prefers-reduced-motion:reduce) { #arcadeencasa-expert-widget * { animation:none !important; transition:none !important; } }
   `;
   document.head.appendChild(style);
