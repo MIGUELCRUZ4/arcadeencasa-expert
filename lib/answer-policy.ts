@@ -19,6 +19,11 @@ export function intent(query: string) {
   return 'expert';
 }
 export function usefulSources(sources: SiteSource[]) { return sources.filter(s => safeSiteUrl(s.url)); }
+export function recommendationsRequested(query: string) {
+  const q = normalize(query);
+  if (/no (quiero|necesito|busco|deseo).{0,70}(recomenda|compra)|sin recomendaciones|solo informaci[oó]n/.test(q)) return false;
+  return /recomiend|recomenda|quiero comprar|busco|comparar|cual.{0,30}(mejor|elegir|comprar)|que.{0,30}comprar|elige/.test(q);
+}
 export function resources(sources: SiteSource[]) {
   const valid = usefulSources(sources);
   return [valid.find(s => s.type === 'ArcadeEnCasa' && !s.url.includes('/tienda-arcade/') && !/partner/.test(s.url)), valid.find(s => s.type === 'Tienda')].filter((s): s is SiteSource => Boolean(s)).map(s => `${s.type === 'Tienda' ? 'Ver ficha' : 'Leer análisis'}: ${s.url}`).join('\n');

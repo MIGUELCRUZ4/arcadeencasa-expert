@@ -69,7 +69,7 @@ export async function retrieveArcadeEnCasa(query: string): Promise<Retrieval> {
     const count = index.products.filter(p => contains(normalize(p.name), word)).length;
     return count > 0 && count <= Math.max(3, index.products.length * 0.04);
   });
-  const rankWp = (items: WpItem[]) => items.map(item => ({ item, score: relevance(query, stripHtml(item.title?.rendered), stripHtml(item.excerpt?.rendered)) })).filter(x => x.score > 0 && safeSiteUrl(x.item.link)).sort((a,b) => b.score-a.score);
+  const rankWp = (items: WpItem[]) => items.map(item => ({ item, score: relevance(query, stripHtml(item.title?.rendered), stripHtml(item.excerpt?.rendered)) })).filter(x => x.score > 0 && safeSiteUrl(x.item.link) && (!entityTerms.length || entityTerms.some(word => contains(normalize(stripHtml(x.item.title?.rendered)), word)))).sort((a,b) => b.score-a.score);
   const ranked = index.products.map(item => ({ item, score: relevance(query, stripHtml(item.name), `${stripHtml(item.short_description || item.description)} ${(item.categories || []).map(x => x.name).join(' ')}`) })).filter(x => x.score > 0 && safeSiteUrl(x.item.permalink)).sort((a,b) => b.score-a.score).slice(0, 4);
   const threshold = ranked.length ? Math.max(12, ranked[0].score * 0.6) : Infinity;
   const selected = ranked.filter(x => x.score >= threshold && (!entityTerms.length || entityTerms.some(word => contains(normalize(x.item.name), word)))).slice(0, 3);

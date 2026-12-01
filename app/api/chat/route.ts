@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { retrieveArcadeEnCasa, normalize, type Retrieval, type SiteSource } from '../../../lib/catalog';
 import { retrieveGeneralArcadeKnowledge } from '../../../lib/general-knowledge';
-import { CONTACT, intent, deterministicAnswer, fallbackAnswer, validGeneratedAnswer } from '../../../lib/answer-policy';
+import { CONTACT, intent, deterministicAnswer, fallbackAnswer, validGeneratedAnswer, recommendationsRequested } from '../../../lib/answer-policy';
 export const runtime = 'nodejs';
 export const maxDuration = 45;
 const CLOSE_RE = /^(?:ok[,.! ]*)?(?:vale[,.! ]*)?(?:perfecto[,.! ]*)?(?:(?:muchas?|mil)\s+)?gracias(?:\s+(?:por\s+todo|por\s+la\s+ayuda))?[!. ]*$|^(?:no[, ]*)?gracias[!. ]*$|^(?:ya\s+est[aá]|eso\s+es\s+todo|nada\s+m[aá]s|no\s+necesito\s+nada\s+m[aá]s|hasta\s+luego|hasta\s+otra|adi[oó]s|nos\s+vemos)[!. ]*$/i;
@@ -136,7 +136,7 @@ export async function POST(request: NextRequest) {
       }
     }
     if(!answer)answer=fallbackAnswer(sources);
-    const cards=generated?(internal?.products||[]).filter(p=>{const words=normalize(p.name).split(/[^a-z0-9]+/).filter(w=>w.length>3);return words.some(w=>normalize(answer).includes(w));}):[];
+    const cards=generated && recommendationsRequested(current)?(internal?.products||[]).filter(p=>{const words=normalize(p.name).split(/[^a-z0-9]+/).filter(w=>w.length>3);return words.some(w=>normalize(answer).includes(w));}):[];
     return NextResponse.json({...base,answer,products:cards,mode:cards.length?'shopping':'expert',degraded:!generated,aiProvider:generated?'groq-free':'source-fallback',model:usedModel});
   }catch{return NextResponse.json({error:'No he podido procesar la consulta. Inténtalo de nuevo en un momento.',degraded:true,version:'aec-chat-2026-12-01'},{status:400});}
 }
