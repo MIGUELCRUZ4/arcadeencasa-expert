@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-type Message = { role: 'user' | 'assistant'; content: string };
+type Source = {title:string;url:string;type:string};
+type Message = { role: 'user' | 'assistant'; content: string; sources?: Source[] };
 type Product = { name: string; url: string; image?: string; category?: string };
 type Contact = { email: string; whatsapp: string; whatsappUrl: string; partnersUrl: string } | null;
-type Reply = { answer: string; mode: string; products: Product[]; contact: Contact; amazonLive: boolean; conversationClosed?: boolean };
+type Reply = { answer: string; mode: string; products: Product[]; contact: Contact; amazonLive: boolean; conversationClosed?: boolean; sources?: Source[]; catalog?: {products:number;posts:number;pages:number;updatedAt:string}|null; degraded?: boolean };
 
 const MASCOT = 'https://arcadeencasa.es/wp-content/uploads/2026/11/mascota-ayuda-optimizada-140x175-1.png';
 
@@ -13,6 +14,19 @@ const welcome: Message = {
   role: 'assistant',
   content: '¡Ey, máquina! Dispara tu duda. Recreativas, consolas, ordenadores, MAME, hardware, historia, tecnología o qué comprar sin tirar la pasta: yo mastico los datos por ti.'
 };
+
+
+function safeLink(value:string){try{const u=new URL(value);return u.protocol==='https:'&&u.hostname==='arcadeencasa.es'&&!u.username&&!u.password;}catch{return false;}}
+function AnswerText({text,sources}:{text:string;sources:Source[]}){
+  const allowed=new Set(sources.filter(s=>safeLink(s.url)).map(s=>s.url.replace(/\/$/,'')));
+  for(const u of ['https://arcadeencasa.es/tienda-arcade/','https://arcadeencasa.es/reviews-analisis/','https://arcadeencasa.es/#aec-contact-form'])allowed.add(u.replace(/\/$/,''));
+  return <>{text.split(/(\*\*[^*]+\*\*|https?:\/\/[^\s<>]+)/g).map((part,i)=>{
+    if(part.startsWith('**')&&part.endsWith('**'))return <strong key={i}>{part.slice(2,-2)}</strong>;
+    const url=part.replace(/[).,;]+$/,'');
+    if(safeLink(url)&&allowed.has(url.replace(/\/$/,''))){const source=sources.find(s=>s.url.replace(/\/$/,'')===url.replace(/\/$/,''));return <a key={i} href={url} target="_blank" rel="noopener noreferrer">{source?.title || 'Abrir página de Arcade en Casa'} →{part.slice(url.length)}</a>;}
+    return part;
+  })}</>;
+}
 
 export default function Home() {
   const [messages, setMessages] = useState<Message[]>([welcome]);
@@ -79,7 +93,7 @@ export default function Home() {
       const data = await response.json();
       if (!response.ok && !data?.answer) throw new Error(data?.error || 'Error desconocido');
       const result = data as Reply;
-      setMessages(previous => [...previous, { role: 'assistant', content: result.answer }]);
+      setMessages(previous => [...previous, { role: 'assistant', content: result.answer, sources: result.sources }]);
       setConversationClosed(Boolean(result.conversationClosed));
       setReply(result.conversationClosed ? null : result);
     } catch (cause) {
@@ -102,13 +116,13 @@ export default function Home() {
         </header>
 
         <div className="aec-status">
-          <span><i className="aec-dot" /> ArcadeEnCasa vivo</span>
-          <span><i className="aec-dot" /> Tienda WooCommerce</span>
-          <span><i className="aec-dot" /> GPT-OSS</span>
-          <span>Amazon live: {reply?.amazonLive ? 'SÍ' : 'NO'}</span>
+          <span>{reply?.catalog ? 'Catálogo: '+reply.catalog.products+' productos' : 'Orientación arcade'}</span>
+          <span>Compra en el comercio enlazado</span>
+          
+          <span>Precio y stock: ver ficha</span>
         </div>
 
-        <div className="aec-messages">
+        <div className="aec-messages" role="log" aria-label="Conversación con la Planta Empollona" aria-live="polite" aria-relevant="additions">
           {messages.map((message, index) => {
             const isLatestAnswer = message.role === 'assistant' && index === messages.length - 1 && messages.length > 1;
             return (
@@ -121,7 +135,7 @@ export default function Home() {
                 {message.role === 'assistant' ? (
                   <div className="aec-mascot-avatar"><img src={MASCOT} alt="" aria-hidden="true" /></div>
                 ) : <div className="aec-avatar-user">TÚ</div>}
-                <div className="aec-bubble">{message.content}</div>
+                <div className="aec-bubble"><AnswerText text={message.content} sources={message.sources || []} /></div>
               </div>
             );
           })}
@@ -133,7 +147,7 @@ export default function Home() {
             </div>
           )}
 
-          {error && <div className="aec-error"><strong>GAME OVER:</strong> {error}</div>}
+          {error && <div className="aec-error" role="alert"><strong>GAME OVER:</strong> {error}</div>}
 
           {reply?.products?.length ? (
             <section className="aec-section">
@@ -154,6 +168,12 @@ export default function Home() {
             </section>
           ) : null}
 
+          {reply?.sources?.some(source => source.type === 'ArcadeEnCasa' && !source.url.includes('/tienda-arcade/') && !source.url.includes('partner') && !messages[messages.length-1]?.content.includes(source.url)) && (
+            <section className="aec-section aec-sources" aria-label="Análisis relacionados">
+              <div className="aec-section-title">PARA ELEGIR CON CRITERIO</div>
+              {reply.sources.filter(source => source.type === 'ArcadeEnCasa' && !source.url.includes('/tienda-arcade/') && !source.url.includes('partner') && safeLink(source.url) && !messages[messages.length-1]?.content.includes(source.url)).slice(0,2).map(source => <a className="aec-source" key={source.url} href={source.url} target="_blank" rel="noopener noreferrer"><b>LEER</b><span>{source.title} →</span></a>)}
+            </section>
+          )}
           {reply?.contact && (
             <section className="aec-section aec-b2b">
               <div><div className="aec-section-title">PARTNERS // NIVEL EMPRESA</div><strong>¿Quieres vender o colaborar con ArcadeEnCasa?</strong><p>Producto, web, mercado, stock/logística, márgenes y propuesta de valor. Vamos a lo serio.</p></div>
@@ -168,14 +188,15 @@ export default function Home() {
 
         <footer className="aec-compose-wrap">
           <div className="aec-compose">
-            <textarea value={input} onChange={event => setInput(event.target.value)} onKeyDown={event => {
+            <textarea aria-label="Tu consulta sobre arcade" value={input} onChange={event => setInput(event.target.value)} onKeyDown={event => {
               if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); if (canSend) send(); }
             }} rows={2} maxLength={3000} placeholder={conversationClosed ? 'Nueva consulta, máquina…' : 'Venga, máquina: dispara tu duda arcade…'} />
             <button className="aec-send" onClick={send} disabled={!canSend} aria-label="Enviar pregunta">➤</button>
           </div>
-          <p className="aec-privacy">No metas contraseñas, tarjetas ni datos sensibles. Esto es un recreativo, no Fort Knox.</p>
+          <p className="aec-privacy">No metas contraseñas, tarjetas ni datos sensibles. Esto es un recreativo, no Fort Knox. <a href="https://arcadeencasa.es/privacy-policy/" target="_blank" rel="noopener noreferrer">Privacidad</a></p>
         </footer>
       </section>
     </main>
   );
 }
+
